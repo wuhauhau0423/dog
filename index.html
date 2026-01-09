@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>臺灣遊蕩犬分析</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; line-height: 1.6; max-width: 900px; margin: 0 auto; padding: 20px; background-color: #f4f4f4; }
+        .container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1, h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        .author { color: #7f8c8d; font-style: italic; margin-bottom: 20px; }
+        .preface { background: #e8f6f3; padding: 15px; border-left: 5px solid #1abc9c; margin-bottom: 30px; }
+        .analysis-box { background: #fff8e1; padding: 15px; border-radius: 5px; margin-top: 10px; font-size: 0.95em; border: 1px solid #ffe082; }
+        canvas { margin-bottom: 40px; }
+        .map-placeholder { text-align: center; padding: 20px; background: #eee; border: 1px dashed #ccc; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>臺灣遊蕩犬分析</h1>
+    <p class="author">作者：吳昊頤</p>
+
+    <div class="preface">
+        <strong>前言：</strong><br>
+        本網頁旨在分析 113 年臺灣遊蕩犬分布現況，落實《動物福利白皮書》中「精進科學研究」與「規範制度」之願景，協助社會邁向自發、創新的動保社會 [1]。透過數據視覺化，我們能更直觀地識別遊蕩犬管理之「特定生態熱區」，為政府執行精進管理計畫提供決策基礎 [2]。資料來源主要參考農業部「動物保護資訊網」公布之「113年各縣市遊蕩犬估計數調查結果」及人口統計數據 [1, 3]。掌握這些資訊有助於強化 1959 專線通報效率，提升全民對於流浪犬生存權與管理責任的理性討論與共識凝聚 [4, 5]。
+    </div>
+
+    <h2>1. 各縣市遊蕩犬估計數分佈</h2>
+    <p>（下方為數據分佈圖，點擊各縣市圓點可查看詳細估計數值）</p>
+    <canvas id="mapChart"></canvas>
+    <div class="analysis-box">
+        <strong>關鍵數字分析：</strong><br>
+        113 年全國遊蕩犬總數估計為 141,584 隻。數據顯示數量高度集中於南臺灣，臺南市（19,990隻）與嘉義縣（16,944隻）合計佔全國總數約 26%。這反映出該區域為「管理精進措施計畫」中需優先補助與監測的重點熱區 [2]。
+    </div>
+
+    <h2>2. 各縣市每百人遊蕩犬數排序</h2>
+    <p>（依數值高低排序，深色代表比例較高）</p>
+    <canvas id="barChart"></canvas>
+    <div class="analysis-box">
+        <strong>關鍵數字分析：</strong><br>
+        若考量人口比例，東部與偏鄉縣市壓力最鉅。臺東縣每百人遊蕩犬數達 4.04 隻，高居全國第一，其次為嘉義縣 3.5 隻。這顯示在低人口密度地區，人犬接觸頻率與潛在衝突風險較高，急需加強飼主責任宣導與精準絕育工作 [6, 7]。
+    </div>
+</div>
+
+<script>
+    const rawData = [
+        { name: '臺南市', count: 19990, per100: 1.07 },
+        { name: '嘉義縣', count: 16944, per100: 3.50 },
+        { name: '高雄市', count: 10200, per100: 0.37 },
+        { name: '屏東縣', count: 10024, per100: 1.26 },
+        { name: '新北市', count: 9982, per100: 0.25 },
+        { name: '南投縣', count: 9644, per100: 2.02 },
+        { name: '彰化縣', count: 9313, per100: 0.75 },
+        { name: '臺東縣', count: 8551, per100: 4.04 },
+        { name: '臺中市', count: 8542, per100: 0.30 },
+        { name: '桃園市', count: 7893, per100: 0.34 },
+        { name: '苗栗縣', count: 7403, per100: 1.38 },
+        { name: '花蓮縣', count: 6983, per100: 2.20 },
+        { name: '雲林縣', count: 4934, per100: 0.75 },
+        { name: '基隆市', count: 3112, per100: 0.86 },
+        { name: '新竹縣', count: 2396, per100: 0.41 },
+        { name: '臺北市', count: 1908, per100: 0.08 },
+        { name: '宜蘭縣', count: 1630, per100: 0.36 },
+        { name: '嘉義市', count: 906, per100: 0.34 },
+        { name: '澎湖縣', count: 520, per100: 0.48 },
+        { name: '新竹市', count: 516, per100: 0.11 },
+        { name: '金門縣', count: 167, per100: 0.12 },
+        { name: '連江縣', count: 26, per100: 0.19 }
+    ];
+
+    // 1. 互動式分佈圖 (以散點圖模擬地理分佈強度)
+    const ctxMap = document.getElementById('mapChart').getContext('2d');
+    new Chart(ctxMap, {
+        type: 'bubble',
+        data: {
+            datasets: [{
+                label: '縣市估計數 (圓點大小代表數量)',
+                data: rawData.map((d, i) => ({ x: i, y: d.count, r: d.count / 500 })),
+                backgroundColor: rawData.map(d => d.count > 10000 ? 'rgba(255, 99, 132, 0.7)' : 'rgba(54, 162, 235, 0.7)')
+            }]
+        },
+        options: {
+            scales: { x: { display: false }, y: { title: { display: true, text: '估計數量 (隻)' } } },
+            plugins: { tooltip: { callbacks: { label: (ctx) => rawData[ctx.dataIndex].name + ': ' + ctx.raw.y + ' 隻' } } }
+        }
+    });
+
+    // 2. 互動式橫條圖 (依每百人數量排序)
+    const sortedData = [...rawData].sort((a, b) => b.per100 - a.per100);
+    const ctxBar = document.getElementById('barChart').getContext('2d');
+    new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+            labels: sortedData.map(d => d.name),
+            datasets: [{
+                label: '每百人遊蕩犬數',
+                data: sortedData.map(d => d.per100),
+                backgroundColor: sortedData.map(d => `rgba(255, ${200 - d.per100 * 40}, 0, 0.8)`),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            plugins: { tooltip: { callbacks: { label: (ctx) => '比例: ' + ctx.raw + ' 隻/百人' } } }
+        }
+    });
+</script>
+
+</body>
+</html>
